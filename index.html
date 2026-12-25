@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Todo para ti, Thalia · Feliz Navidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#12061a;color:#fff;font-family:'Cormorant Garamond',Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fg{z-index:2;pointer-events:none}
+.layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+
+/* velo inicial: la escena está a oscuras hasta que ella toca */
+#veil{z-index:30;justify-content:center;background:radial-gradient(ellipse at 50% 60%,rgba(20,6,26,.55),rgba(8,2,12,.92));pointer-events:auto;transition:opacity 2.8s ease;text-align:center;padding:24px}
+#veil.off{opacity:0;pointer-events:none}
+#veil .bell{font-size:clamp(40px,9vw,60px);animation:ring 2.6s ease-in-out infinite;transform-origin:50% 10%;filter:drop-shadow(0 0 14px rgba(255,210,120,.6))}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}
+#veil h1{font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(40px,9vw,76px);color:#ffeccc;text-shadow:0 0 24px rgba(255,170,90,.45);margin-top:10px;line-height:1.1}
+#veil p{font-style:italic;font-size:clamp(17px,3.8vw,22px);color:#e6cfd8;margin-top:10px;max-width:520px}
+#go{margin-top:30px;cursor:pointer;border:1px solid rgba(255,214,140,.75);background:linear-gradient(180deg,rgba(160,20,40,.55),rgba(90,8,24,.55));color:#fff3df;font:600 18px 'Cormorant Garamond',serif;letter-spacing:.05em;padding:14px 34px;border-radius:40px;min-height:48px;animation:pulse 2.4s ease-in-out infinite}
+#go:focus-visible{outline:2px solid #ffd98a;outline-offset:4px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,200,120,.45)}50%{box-shadow:0 0 0 16px rgba(255,200,120,0)}}
+
+/* título sobre la escena */
+#title{z-index:5;padding-top:max(3.2vh,env(safe-area-inset-top));text-align:center}
+#title h2{font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(46px,10.5vw,104px);line-height:1;color:#fff4e2;
+  text-shadow:0 2px 3px rgba(80,0,20,.8),0 0 20px rgba(220,40,60,.5),0 0 48px rgba(255,200,110,.55);opacity:0;transform:translateY(18px);filter:blur(8px);transition:all 3.2s ease}
+#title h3{font-family:'Pinyon Script',cursive;font-weight:400;font-size:clamp(30px,6.6vw,60px);color:#ffe0a6;text-shadow:0 0 18px rgba(255,180,90,.6),0 2px 3px rgba(60,0,10,.8);opacity:0;transform:translateY(14px);filter:blur(6px);transition:all 3.2s ease 1.4s}
+#title.on h2,#title.on h3{opacity:1;transform:none;filter:none}
+
+/* regalo */
+#giftWrap{z-index:8;justify-content:flex-end;padding-bottom:max(4vh,env(safe-area-inset-bottom))}
+#gift{position:relative;width:min(150px,34vw);aspect-ratio:1/1;pointer-events:auto;cursor:pointer;opacity:0;transform:translateY(40px) scale(.85);transition:opacity 2s ease,transform 2s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 14px 22px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(255,200,120,.35))}
+#gift.on{opacity:1;transform:none;animation:hop 3.2s ease-in-out 2s infinite}
+@keyframes hop{0%,82%,100%{transform:translateY(0) rotate(0)}86%{transform:translateY(-10px) rotate(-3deg)}90%{transform:translateY(0) rotate(2deg)}94%{transform:translateY(-5px) rotate(-1deg)}}
+#gift .box{position:absolute;left:6%;right:6%;bottom:0;height:64%;border-radius:4px;background:
+  linear-gradient(90deg,transparent 42%,#f6d270 42%,#fff0b8 50%,#e0b040 58%,transparent 58%),
+  repeating-linear-gradient(135deg,#b3122a 0 12px,#c81e36 12px 24px)}
+#gift .lid{position:absolute;left:0;right:0;top:20%;height:20%;border-radius:4px;z-index:2;transition:transform 1.2s cubic-bezier(.3,.7,.3,1),opacity 1.2s;background:
+  linear-gradient(90deg,transparent 41%,#f6d270 41%,#fff0b8 50%,#e0b040 59%,transparent 59%),linear-gradient(180deg,#d42840,#9c0f22)}
+#gift .bow{position:absolute;left:50%;top:0;width:58%;height:28%;margin-left:-29%;z-index:3;transition:transform 1.2s cubic-bezier(.3,.7,.3,1),opacity 1.2s}
+#gift .bow:before,#gift .bow:after{content:"";position:absolute;top:10%;width:48%;height:90%;border:6px solid #f3c95a;border-radius:50% 50% 10% 50%;background:rgba(255,230,150,.25)}
+#gift .bow:before{left:0;transform:rotate(-18deg)}
+#gift .bow:after{right:0;transform:scaleX(-1) rotate(-18deg)}
+#gift.open .lid,#gift.open .bow{transform:translateY(-160%) rotate(-24deg);opacity:0}
+#gift.open{animation:none}
+#giftHint{margin-top:12px;font-style:italic;font-size:clamp(17px,4vw,21px);color:#fff4e8;text-shadow:0 1px 8px rgba(10,0,20,.95),0 0 14px rgba(0,0,0,.6);opacity:0;transition:opacity 2s 1.2s;text-align:center;padding:0 58px}
+#gift.on+#giftHint{opacity:1}
+#gift.open+#giftHint{opacity:0;transition:opacity .6s}
+
+/* carta */
+#letterWrap{z-index:15;justify-content:center;padding:14px;background:rgba(12,3,16,0);transition:background 2s}
+#letterWrap.on{background:rgba(12,3,16,.55);pointer-events:auto}
+#letter{position:relative;width:min(640px,95vw);max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:clamp(30px,6vw,58px) clamp(22px,5.5vw,60px) clamp(28px,5vw,48px);color:#3b1f17;border-radius:10px;
+  background:radial-gradient(ellipse at 50% 0%,#fffdf6 0%,#fbf1de 60%,#f2e0c0 100%);
+  box-shadow:0 0 0 2px #c9a24a,0 0 0 8px #8e1224,0 0 0 10px #d9b45a,0 30px 70px rgba(0,0,0,.6),inset 0 0 60px rgba(190,140,60,.22);
+  opacity:0;transform:translateY(50px) scale(.92);transition:opacity 1.6s ease,transform 1.8s cubic-bezier(.2,.8,.2,1);scrollbar-width:thin;scrollbar-color:#c9a24a transparent}
+#letterWrap.on #letter{opacity:1;transform:none}
+#letter .corner{position:absolute;font-size:26px;opacity:.9}
+#letter .tl{left:10px;top:8px}#letter .tr{right:10px;top:8px;transform:scaleX(-1)}
+#close{position:absolute;right:12px;top:10px;width:44px;height:44px;border:0;background:none;font-size:30px;color:#8e1224;cursor:pointer;z-index:2;display:none}
+#letter h4{font-family:'Pinyon Script',cursive;font-weight:400;text-align:center;font-size:clamp(40px,8.5vw,62px);color:#9a1328;line-height:1.05;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+#letter .sub{text-align:center;font-style:italic;color:#9b7a3a;font-size:clamp(15px,3.4vw,18px);margin-top:4px;letter-spacing:.04em}
+#letter .orn{text-align:center;color:#c9a24a;margin:14px 0 18px;letter-spacing:.5em;font-size:15px}
+#letter p{font-size:clamp(18px,4.1vw,21px);line-height:1.62;margin-bottom:1em;text-align:left;opacity:0;transform:translateY(10px);transition:opacity 1.4s ease,transform 1.4s ease}
+#letter p.on{opacity:1;transform:none}
+#letter p.first:first-letter{font-family:'Pinyon Script',cursive;float:left;font-size:3.4em;line-height:.8;padding:6px 8px 0 0;color:#9a1328}
+#letter em{color:#8e1224;font-style:italic;font-weight:500}
+#letter .sign{font-family:'Pinyon Script',cursive;font-size:clamp(30px,6.5vw,42px);color:#9a1328;text-align:right;margin-top:8px;line-height:1.2}
+#letter .date{text-align:right;font-style:italic;color:#9b7a3a;font-size:16px}
+
+#mute{position:fixed;z-index:40;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,214,150,.55);background:rgba(40,8,20,.55);color:#ffe7b8;font-size:20px;cursor:pointer;display:none;backdrop-filter:blur(4px)}
+@media (prefers-reduced-motion:reduce){#gift.on{animation:none}#veil .bell{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="fg"></canvas>
+
+<div class="layer" id="title"><h2>Feliz Navidad</h2><h3>mi hermosa Thalia</h3></div>
+
+<div class="layer" id="giftWrap">
+  <div id="gift" role="button" tabindex="0" aria-label="Abrir el regalo">
+    <div class="box"></div><div class="lid"></div><div class="bow"></div>
+  </div>
+  <div id="giftHint">Bajo el árbol hay un regalo con tu nombre… ábrelo, mi amor ♥</div>
+</div>
+
+<div class="layer" id="letterWrap">
+  <div id="letter">
+    <span class="corner tl">🎄</span>
+    <button id="close" aria-label="Cerrar la carta">×</button>
+    <h4>Todo para ti</h4>
+    <div class="sub">una carta de Navidad para la mujer más hermosa del mundo</div>
+    <div class="orn">✦ ❄ ♥ ❄ ✦</div>
+    <div id="body"></div>
+    <div class="sign" id="sign"></div>
+    <div class="date" id="date"></div>
+  </div>
+</div>
+
+<div class="layer" id="veil">
+  <div class="bell">🔔</div>
+  <h1>Para Thalia</h1>
+  <p>Esta noche de Navidad alguien te preparó algo con todo su corazón…</p>
+  <button id="go">Toca para encender la Navidad ✨</button>
+</div>
+
+<button id="mute" aria-label="Silenciar música">♪</button>
+
+<audio id="a1" src="carta_de_bienvenida.mp3" preload="auto" loop></audio>
+<audio id="a2" src="todo_para.mp3" preload="auto" loop></audio>
+
+<script>
+const LETTER=[
+"Mi amor, mi Thalia: esta noche el mundo entero enciende sus luces, adorna sus árboles y cuelga estrellas en cada ventana… y yo, mirándolo todo, solo confirmo lo que mi corazón ya sabía: <em>no existe en toda la Navidad una luz tan bonita como tú.</em> Podrían vestir de oro todos los pinos de la tierra y ninguno sería tan hermoso como tú cuando sonríes.",
+"Tu belleza es sublime, de esas que no se explican, que solo se contemplan en silencio. Tus ojos hablan antes que tus labios y guardan una dulzura tan honda que me pierdo en ellos sin querer encontrar el camino de regreso. Tu sonrisa es mi adorno favorito: basta que aparezca para que cualquier día gris se vuelva diciembre. Tu cabello cayendo sobre tus hombros parece hecho para que el viento lo envidie, tu piel tiene la suavidad de la primera nieve, y tu rostro… tu rostro es la obra más perfecta que he visto, la que reconocería entre millones con los ojos cerrados.",
+"Me encanta cada detalle tuyo: la forma en que caminas, tan segura y tan delicada a la vez; tus manos, que son pequeñas casas donde las mías quieren vivir; tu mirada cuando algo te emociona; tu voz, que es la canción que pondría en repetición toda la vida. Eres preciosa cuando te arreglas y eres preciosa recién despierta. Eres preciosa siempre, Thalia, en cada versión de ti.",
+"Pero lo que de verdad me tiene rendido no se ve solo con los ojos. <em>Me enamora tu mente.</em> Lo inteligente que eres, la forma tan tuya de pensar, cómo entiendes lo que a otros se les escapa, tu curiosidad, tu manera de mirar el mundo con preguntas y con criterio. Hablar contigo es un regalo: cada conversación me deja pensando, aprendiendo y admirándote un poquito más que el día anterior.",
+"<em>Me enamora tu alma.</em> Tu ternura, que cuida sin pedir nada a cambio; tu nobleza; tu sensibilidad, que siente todo tan bonito; tu fuerza serena, esa con la que enfrentas lo difícil sin perder tu dulzura. Eres valiente sin hacer ruido, firme sin dejar de ser suave, alegría y calma al mismo tiempo. Tienes un corazón tan lindo que hasta tus silencios abrigan.",
+"Y me enamoras tú, completa: tu risa contagiosa, tus ocurrencias, tu manera de emocionarte con las cosas pequeñas, tus gestos cuando algo te importa, hasta tus enojitos que terminan siendo adorables. No hay nadie como tú, y no lo digo por decir: lo sé, porque contigo el mundo se acomoda, el ruido se calma y todo, absolutamente todo, tiene sentido.",
+"Esta Navidad suena de fondo <em>“Todo para”</em> de Roberto Carlos, y cada vez que la escucho pienso en ti, porque esa canción dice lo que yo siento: que todo lo que soy es para ti. Mis días y mis noches, mis abrazos y mis besos, mis sueños, mi paciencia, mi risa, mis ganas de ser cada día un hombre mejor… <em>todo para ti, mi amor. Todo para ti.</em>",
+"Si pudiera envolver un regalo digno de ti, pondría dentro la luna, el mar y todas las estrellas de esta noche, y aun así me quedaría corto. Por eso hoy te entrego lo único que es verdaderamente mío: mi corazón entero, sin medidas, sin condiciones y para siempre. Cuídalo, que desde hace tiempo late con tu nombre.",
+"Gracias por existir, por elegirme, por convertir mi vida en un lugar con las luces siempre encendidas. Que esta Navidad sea solo una de las muchísimas que quiero vivir a tu lado, contigo de la mano, debajo de un árbol como estos, diciéndote al oído lo que hoy te escribo.",
+"Feliz Navidad, mi reina, mi niña hermosa, mi regalo más grande. Te amo con todo lo que soy… <em>y todo lo que soy es para ti.</em>"
+];
+const SIGN="Con todo mi amor, tu Alejandro ♥";
+const DATE="Navidad 2026";
+
+const $=id=>document.getElementById(id);
+const bg=$('bg'),bx=bg.getContext('2d'),fg=$('fg'),fx=fg.getContext('2d'),a1=$('a1'),a2=$('a2');
+const PI=Math.PI,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+let W,H,DPR,seed=7,lights=[],stars=[],tops=[],flakes=[],bokeh=[],hearts=[],litAt=null,phase='veil',muted=false;
+const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+
+function glow(col,R){const c=document.createElement('canvas');c.width=c.height=R*2;const k=c.getContext('2d');const g=k.createRadialGradient(R,R,0,R,R,R);
+  g.addColorStop(0,'#fff');g.addColorStop(.14,col);g.addColorStop(.38,col+'55');g.addColorStop(1,col+'00');k.fillStyle=g;k.fillRect(0,0,R*2,R*2);return c}
+const LC=['#ffd36b','#ff3d55','#60ff9e','#6cb8ff','#ff9be0','#fff2c8','#ffb347'];
+const SPR=LC.map(c=>glow(c,32)),GOLD=glow('#ffd98a',64),WARM=glow('#ffb04a',64);
+
+function starPath(k,x,y,r,rot,inner=.42){k.beginPath();for(let i=0;i<10;i++){const a=rot-PI/2+i*PI/5,rr=i%2?r*inner:r;k.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}k.closePath()}
+function heart(k,x,y,r){k.beginPath();k.moveTo(x,y+r*.35);k.bezierCurveTo(x-r*1.1,y-r*.4,x-r*.45,y-r*1.15,x,y-r*.45);k.bezierCurveTo(x+r*.45,y-r*1.15,x+r*1.1,y-r*.4,x,y+r*.35);k.closePath()}
+
+/* ---------- árbol adornado ---------- */
+function tree(k,x,base,Ht,opt){
+  const hw0=Ht*.36,top=base-Ht,tiers=6;
+  // tronco
+  k.fillStyle='#4a2a17';k.fillRect(x-Ht*.04,base-Ht*.09,Ht*.08,Ht*.11);
+  // maceta / base dorada
+  if(opt.pot){const pw=Ht*.13;const g=k.createLinearGradient(x-pw,0,x+pw,0);g.addColorStop(0,'#7a1020');g.addColorStop(.5,'#c42a3e');g.addColorStop(1,'#6a0c1a');
+    k.fillStyle=g;k.beginPath();k.moveTo(x-pw,base-Ht*.03);k.lineTo(x+pw,base-Ht*.03);k.lineTo(x+pw*.8,base+Ht*.07);k.lineTo(x-pw*.8,base+Ht*.07);k.closePath();k.fill();
+    k.fillStyle='#e8c060';k.fillRect(x-pw,base-Ht*.03,pw*2,Ht*.018)}
+  const body=base-Ht*.07, halfAt=y=>hw0*clamp((y-top)/(body-top));
+  // ramas por niveles (de abajo hacia arriba)
+  for(let i=tiers-1;i>=0;i--){
+    const t0=top+(body-top)*(i/tiers)*.86, t1=top+(body-top)*((i+1)/tiers);
+    const hw=halfAt(t1)*1.08, tt=i===0?top:t0-(body-top)*.04;
+    const g=k.createLinearGradient(x-hw,0,x+hw,0);g.addColorStop(0,'#0b3a22');g.addColorStop(.45,'#16613a');g.addColorStop(.6,'#1a6e42');g.addColorStop(1,'#08301b');
+    k.fillStyle=g;k.beginPath();k.moveTo(x,tt);k.lineTo(x+hw,t1);
+    const n=7+i;for(let j=n-1;j>=0;j--){const xa=x-hw+2*hw*(j/n),xb=x-hw+2*hw*((j+1)/n);k.quadraticCurveTo((xa+xb)/2,t1+hw*.09,xa,t1)}
+    k.closePath();k.fill();
+    // agujas
+    k.strokeStyle='rgba(60,150,90,.35)';k.lineWidth=1;
+    for(let q=0;q<hw*1.4;q++){const yy=tt+(t1-tt)*rnd(),h=hw*((yy-tt)/(t1-tt)),xx=x+(rnd()*2-1)*h*.95;k.beginPath();k.moveTo(xx,yy);k.lineTo(xx+(rnd()-.5)*6,yy+5);k.stroke()}
+    // nieve en las puntas
+    k.strokeStyle='rgba(245,250,255,.85)';k.lineWidth=Math.max(1.5,Ht*.012);k.beginPath();
+    for(let j=0;j<n;j++){const xa=x-hw+2*hw*(j/n),xb=x-hw+2*hw*((j+1)/n);if(rnd()<.6){k.moveTo(xa+2,t1-1);k.quadraticCurveTo((xa+xb)/2,t1+hw*.06,xb-2,t1-1)}}k.stroke();
+  }
+  // guirnaldas doradas (espiral) + posiciones de luces
+  const nG=opt.g;
+  for(let i=0;i<nG;i++){
+    const f0=(i+.55)/(nG+.4), y0=top+(body-top)*f0, y1=y0+(body-top)*.12, hwA=halfAt(y0)*.98, hwB=halfAt(y1)*.98;
+    const xl=x-hwA, xr=x+hwB, ctlY=(y0+y1)/2+(body-top)*.07;
+    const P=u=>{const a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;return[a*xl+b*x+c*xr,a*y0+b*ctlY+c*y1]};
+    // tinsel
+    k.lineCap='round';
+    k.strokeStyle='rgba(160,110,20,.9)';k.lineWidth=Math.max(2.5,Ht*.014);k.beginPath();for(let u=0;u<=1.001;u+=.04){const p=P(u);u?k.lineTo(p[0],p[1]):k.moveTo(p[0],p[1])}k.stroke();
+    k.strokeStyle='rgba(255,226,140,.95)';k.lineWidth=Math.max(1,Ht*.006);k.setLineDash([2,3]);k.stroke();k.setLineDash([]);
+    // cable de luces, desfasado
+    const m=Math.round(10+hwA/9);
+    for(let j=0;j<=m;j++){const p=P(j/m);lights.push({x:p[0],y:p[1]-Ht*.012+Math.sin(j*1.7)*Ht*.008,c:(j+i)%LC.length,ph:rnd()*6.28,sp:1.2+rnd()*2.4,o:clamp((base-p[1])/Ht),r:Ht*.032+rnd()*Ht*.01,fx:opt.fx})}
+  }
+  // esferas
+  const balls=opt.b, BC=[['#ff6b7a','#b0102a','#5a0412'],['#fff2b0','#d9a630','#6e4a08'],['#f2f6ff','#a9b6cc','#4a5568'],['#9fd2ff','#2266b8','#0b2a5a'],['#ffb0e6','#c0307e','#5a0a36']];
+  for(let i=0;i<balls;i++){
+    const yy=top+(body-top)*(.15+.8*rnd()), h=halfAt(yy)*.82, xx=x+(rnd()*2-1)*h, r=Ht*(.022+rnd()*.016), C=BC[i%BC.length];
+    k.strokeStyle='rgba(230,200,120,.8)';k.lineWidth=1;k.beginPath();k.moveTo(xx,yy-r*2);k.lineTo(xx,yy-r);k.stroke();
+    k.fillStyle='#d9b45a';k.fillRect(xx-r*.3,yy-r*1.15,r*.6,r*.35);
+    const g=k.createRadialGradient(xx-r*.35,yy-r*.4,r*.1,xx,yy,r);g.addColorStop(0,C[0]);g.addColorStop(.55,C[1]);g.addColorStop(1,C[2]);
+    k.fillStyle=g;k.beginPath();k.arc(xx,yy,r,0,PI*2);k.fill();
+    k.fillStyle='rgba(255,255,255,.75)';k.beginPath();k.ellipse(xx-r*.38,yy-r*.38,r*.22,r*.13,-.7,0,PI*2);k.fill();
+  }
+  // moños rojos y bastones de caramelo
+  for(let i=0;i<opt.bows;i++){const yy=top+(body-top)*(.25+.7*rnd()),h=halfAt(yy)*.75,xx=x+(rnd()*2-1)*h,r=Ht*.025;
+    k.fillStyle='#c8102e';k.beginPath();k.ellipse(xx-r*.6,yy,r*.7,r*.42,-.35,0,PI*2);k.ellipse(xx+r*.6,yy,r*.7,r*.42,.35,0,PI*2);k.fill();
+    k.fillStyle='#8e0a20';k.beginPath();k.arc(xx,yy,r*.3,0,PI*2);k.fill();
+    k.strokeStyle='#c8102e';k.lineWidth=r*.3;k.beginPath();k.moveTo(xx,yy);k.lineTo(xx-r*.5,yy+r*1.1);k.moveTo(xx,yy);k.lineTo(xx+r*.5,yy+r*1.1);k.stroke()}
+  for(let i=0;i<opt.canes;i++){const yy=top+(body-top)*(.3+.6*rnd()),h=halfAt(yy)*.7,xx=x+(rnd()*2-1)*h,L=Ht*.06;
+    k.lineWidth=Ht*.011;k.strokeStyle='#fff';k.beginPath();k.moveTo(xx,yy+L);k.lineTo(xx,yy);k.arc(xx-L*.22,yy,L*.22,0,PI,true);k.stroke();
+    k.strokeStyle='#d0102a';k.setLineDash([Ht*.01,Ht*.012]);k.stroke();k.setLineDash([])}
+  tops.push({x,y:top-Ht*.005,r:Ht*.075});
+  // regalos al pie
+  const GC=[['#c8102e','#ffd36b'],['#1f6f4a','#f4e3b5'],['#e8e1d2','#c8102e'],['#2a4f9a','#ffd36b'],['#d4a537','#8e0a20']];
+  for(let i=0;i<opt.gifts;i++){const s=Ht*(.07+rnd()*.05),side=(i%2?1:-1)*(Ht*.12+rnd()*Ht*.16),gx=x+side-s/2,gy=base+Ht*.04-s,C=GC[(i+opt.gi)%GC.length];
+    k.fillStyle=C[0];k.fillRect(gx,gy,s,s);k.fillStyle='rgba(0,0,0,.18)';k.fillRect(gx+s*.7,gy,s*.3,s);
+    k.fillStyle=C[1];k.fillRect(gx+s*.43,gy,s*.14,s);k.fillRect(gx,gy+s*.43,s,s*.14);
+    k.strokeStyle=C[1];k.lineWidth=s*.08;k.beginPath();k.ellipse(gx+s*.36,gy-s*.1,s*.16,s*.1,.4,0,PI*2);k.ellipse(gx+s*.64,gy-s*.1,s*.16,s*.1,-.4,0,PI*2);k.stroke()}
+}
+
+function smallPine(k,x,base,Ht,col){k.fillStyle=col;for(let i=0;i<4;i++){const t=base-Ht+Ht*i*.2,b=base-Ht*(.55-i*.18),hw=(b-(base-Ht))*.4;k.beginPath();k.moveTo(x,t);k.lineTo(x+hw,b);k.lineTo(x-hw,b);k.closePath();k.fill()}}
+
+function build(){
+  DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
+  for(const c of[bg,fg]){c.width=W*DPR;c.height=H*DPR}
+  bx.setTransform(DPR,0,0,DPR,0,0);fx.setTransform(DPR,0,0,DPR,0,0);
+  seed=7;lights=[];tops=[];stars=[];
+  const k=bx, gY=H*.8;
+  // cielo: terciopelo vino y violeta
+  let g=k.createLinearGradient(0,0,0,gY);g.addColorStop(0,'#0e0418');g.addColorStop(.45,'#2a0a2e');g.addColorStop(.8,'#5a1634');g.addColorStop(1,'#8a3a3a');k.fillStyle=g;k.fillRect(0,0,W,H);
+  g=k.createRadialGradient(W/2,gY,0,W/2,gY,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,170,90,.35)');g.addColorStop(1,'rgba(255,170,90,0)');k.fillStyle=g;k.fillRect(0,0,W,H);
+  for(let i=0;i<160;i++)stars.push({x:rnd()*W,y:rnd()*gY*.7,r:rnd()*1.3+.3,ph:rnd()*6.28});
+  // colinas lejanas con pinitos
+  k.fillStyle='#3a1838';k.beginPath();k.moveTo(0,gY);for(let x=0;x<=W;x+=W/40)k.lineTo(x,gY-H*.08-Math.sin(x/W*7)*H*.025-Math.sin(x/W*17)*H*.01);k.lineTo(W,gY);k.fill();
+  for(let x=-10;x<W+10;x+=W/22+rnd()*12){smallPine(k,x,gY-H*.035+rnd()*H*.02,H*(.06+rnd()*.05),'#24102a')}
+  // suelo nevado
+  g=k.createLinearGradient(0,gY-H*.04,0,H);g.addColorStop(0,'#f3e9f2');g.addColorStop(.4,'#d9c8de');g.addColorStop(1,'#a892b4');
+  k.fillStyle=g;k.beginPath();k.moveTo(0,gY);k.quadraticCurveTo(W*.25,gY-H*.04,W*.5,gY-H*.02);k.quadraticCurveTo(W*.75,gY,W,gY-H*.035);k.lineTo(W,H);k.lineTo(0,H);k.fill();
+  g=k.createRadialGradient(W/2,gY,0,W/2,gY,W*.6);g.addColorStop(0,'rgba(255,190,110,.35)');g.addColorStop(1,'rgba(255,190,110,0)');k.fillStyle=g;k.fillRect(0,gY-H*.1,W,H);
+  // árboles: dos lejanos, dos medianos y el gran árbol al centro
+  const big=Math.min(H*.6,W*1.05), wide=W/H>1;
+  const sx=wide?.2:.16;
+  tree(k,W*(wide?.06:-.02),gY+H*.01,big*.48,{g:4,b:12,bows:2,canes:1,gifts:2,gi:3,fx:.5});
+  tree(k,W*(wide?.94:1.02),gY+H*.015,big*.5,{g:4,b:12,bows:2,canes:1,gifts:2,gi:1,fx:.5});
+  tree(k,W*sx,gY+H*.04,big*.66,{g:5,b:18,bows:3,canes:2,gifts:3,gi:0,fx:.7});
+  tree(k,W*(1-sx),gY+H*.045,big*.68,{g:5,b:18,bows:3,canes:2,gifts:3,gi:2,fx:.7});
+  tree(k,W/2,gY+H*.06,big,{g:7,b:34,bows:6,canes:4,gifts:0,gi:0,pot:true,fx:1});
+  flakes=[];for(let i=0;i<Math.round(W*H/5000);i++)flakes.push({x:rnd()*W,y:rnd()*H,r:.6+rnd()*2.6,v:.25+rnd()*.8,w:rnd()*6.28});
+  bokeh=[];for(let i=0;i<14;i++)bokeh.push({x:rnd()*W,y:H*(.1+rnd()*.8),r:20+rnd()*50,c:LC[i%LC.length],v:.05+rnd()*.15,ph:rnd()*6.28});
+}
+
+function draw(){const t=performance.now();
+  fx.clearRect(0,0,W,H);
+  const T=t/1000, on=litAt===null?0:(t-litAt)/1000;
+  // estrellas del cielo
+  fx.fillStyle='#fff';for(const s of stars){fx.globalAlpha=.35+.5*Math.sin(T*1.3+s.ph)**2;fx.fillRect(s.x,s.y,s.r,s.r)}
+  fx.globalAlpha=1;
+  fx.globalCompositeOperation='lighter';
+  // luces del árbol: se encienden de abajo hacia arriba
+  for(const L of lights){const a=clamp((on-(L.o*3.2)-.1)/.6);if(a<=0)continue;
+    const tw=L.sp?(.55+.45*Math.sin(T*L.sp+L.ph)):1;const r=L.r*(L.lamp?1:(.75+.35*tw));
+    fx.globalAlpha=a*(L.lamp?.8:tw)*L.fx;fx.drawImage(L.lamp?WARM:SPR[L.c],L.x-r,L.y-r,r*2,r*2)}
+  // estrellas en las puntas
+  for(let i=0;i<tops.length;i++){const s=tops[i],a=clamp((on-3.4-(i===4?.6:0))/1);if(a<=0)continue;const R=s.r*(i===4?1.3:1)*(1+.08*Math.sin(T*2+i));
+    fx.globalAlpha=a*.9;fx.drawImage(GOLD,s.x-R*2.6,s.y-R*2.6,R*5.2,R*5.2);
+    fx.globalCompositeOperation='source-over';fx.globalAlpha=a;
+    const g=fx.createRadialGradient(s.x,s.y,0,s.x,s.y,R*.8);g.addColorStop(0,'#fffbe6');g.addColorStop(.6,'#ffd75e');g.addColorStop(1,'#d89a1c');fx.fillStyle=g;
+    starPath(fx,s.x,s.y,R*.75,Math.sin(T*.6+i)*.08);fx.fill();fx.globalCompositeOperation='lighter';
+    if(i===4){fx.globalAlpha=a*.35;fx.strokeStyle='#ffe9a8';fx.lineWidth=1.2;for(let j=0;j<8;j++){const an=j*PI/4+T*.15,l=R*(2.2+.6*Math.sin(T*2+j));fx.beginPath();fx.moveTo(s.x+Math.cos(an)*R*.8,s.y+Math.sin(an)*R*.8);fx.lineTo(s.x+Math.cos(an)*l,s.y+Math.sin(an)*l);fx.stroke()}}}
+  // bokeh suave
+  for(const b of bokeh){b.y-=b.v;if(b.y<-b.r)b.y=H+b.r;fx.globalAlpha=.06*clamp(on/3)*(.6+.4*Math.sin(T+b.ph));fx.drawImage(SPR[LC.indexOf(b.c)],b.x-b.r,b.y-b.r,b.r*2,b.r*2)}
+  fx.globalCompositeOperation='source-over';fx.globalAlpha=1;
+  // nieve
+  fx.fillStyle='rgba(255,255,255,.88)';
+  for(const f of flakes){f.y+=f.v;f.x+=Math.sin(T*.7+f.w)*.35;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}fx.globalAlpha=.4+f.r/4;fx.beginPath();fx.arc(f.x,f.y,f.r,0,PI*2);fx.fill()}
+  // corazones mientras la carta está abierta
+  if(phase==='letter'&&Math.random()<.05)hearts.push({x:Math.random()*W,y:H+20,r:6+Math.random()*10,v:.6+Math.random()*.9,w:Math.random()*6.28,c:Math.random()<.5?'#ff4d6d':'#ffc0cf'});
+  for(let i=hearts.length-1;i>=0;i--){const h=hearts[i];h.y-=h.v;h.x+=Math.sin(T+h.w)*.5;if(h.y<-30){hearts.splice(i,1);continue}
+    fx.globalAlpha=.75*clamp((h.y)/(H*.3));fx.fillStyle=h.c;heart(fx,h.x,h.y,h.r);fx.fill()}
+  fx.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+
+/* ---------- audio ---------- */
+function fade(a,to,ms,then){const from=a.volume,st=performance.now();(function st_(){const k=clamp((performance.now()-st)/ms);a.volume=from+(to-from)*k;k<1?requestAnimationFrame(st_):then&&then()})()}
+function play(a){a.volume=0;a.muted=muted;const p=a.play();if(p&&p.catch)p.catch(()=>{});fade(a,1,1800)}
+function swapTo(inA,outA){fade(outA,0,1600,()=>outA.pause());inA.currentTime=0;play(inA)}
+
+/* ---------- flujo ---------- */
+$('go').onclick=()=>{
+  play(a1);$('veil').classList.add('off');$('mute').style.display='block';
+  litAt=performance.now();phase='scene';
+  setTimeout(()=>$('title').classList.add('on'),2600);
+  setTimeout(()=>$('gift').classList.add('on'),6500);
+};
+function openGift(){
+  const g=$('gift');if(phase!=='scene'||!g.classList.contains('on'))return;phase='opening';
+  g.classList.add('open');swapTo(a2,a1);
+  setTimeout(()=>{phase='letter';$('letterWrap').classList.add('on');showLetter()},1300);
+}
+$('gift').onclick=openGift;$('gift').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGift()}};
+let built=false;
+function showLetter(){
+  const body=$('body');
+  if(!built){LETTER.forEach((txt,i)=>{const p=document.createElement('p');p.innerHTML=txt;if(i===0)p.className='first';body.appendChild(p)});$('sign').textContent=SIGN;$('date').textContent=DATE;built=true}
+  const ps=[...body.querySelectorAll('p'),$('sign'),$('date')];
+  ps.forEach(p=>{p.classList.remove('on');p.style.opacity=''});
+  $('sign').style.opacity=0;$('date').style.opacity=0;$('sign').style.transition=$('date').style.transition='opacity 2s';
+  $('letter').scrollTop=0;
+  ps.forEach((p,i)=>setTimeout(()=>{p.classList.add('on');if(p.id)p.style.opacity=1},1200+i*1700));
+  setTimeout(()=>$('close').style.display='block',2500);
+}
+$('close').onclick=()=>{
+  $('letterWrap').classList.remove('on');phase='scene';$('close').style.display='none';
+  const g=$('gift');g.classList.remove('open');g.classList.remove('on');void g.offsetWidth;setTimeout(()=>g.classList.add('on'),400);
+  swapTo(a1,a2);
+};
+$('mute').onclick=()=>{muted=!muted;a1.muted=a2.muted=muted;$('mute').textContent=muted?'✕':'♪';$('mute').setAttribute('aria-label',muted?'Activar música':'Silenciar música')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){a1.pause();a2.pause()}else if(phase!=='veil'){(phase==='letter'?a2:a1).play().catch(()=>{})}});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(build,200)});
+build();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
